@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+.DS_Store?
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.trae/
+.trae-cn/
+# Tool config
+.opencode/
+# Personal financial data
+网格交易.xlsx
+网格交易*.xlsx
+A股ETF投资.md
+# Backup / archive
+*.zip
+*.bak
+*.log
+# Virtual environment
+.venv/
+venv/
+env/

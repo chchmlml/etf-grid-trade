@@ -1,0 +1,10 @@
+// Opencode configuration for ETF Grid Trade project
+// This file ensures the superpowers-zh skills are loaded at project level
+
+{
+  "skills": {
+    "paths": [
+      ".opencode/skills"
+    ]
+  }
+}

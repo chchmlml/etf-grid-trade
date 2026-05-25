@@ -1,0 +1,900 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网格交易策略</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        .wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1em;
+        }
+
+        header h1 {
+            margin-bottom: 0.8em;
+            font-size: 2.2em;
+            display: flex;
+            align-items: center;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        header h1 a {
+            margin-left: 15px;
+            transition: opacity 0.3s;
+        }
+
+        header h1 a:hover {
+            opacity: 0.7;
+        }
+
+        header h1 img {
+            display: block;
+            width: 24px;
+            height: 24px;
+        }
+
+        fieldset {
+            border: 0;
+            padding: 0.8em;
+            margin-bottom: 0.6em;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        fieldset:hover {
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        fieldset:last-child {
+            margin-bottom: 1.2em;
+        }
+
+        legend {
+            display: block;
+            width: 100%;
+            padding: 0.2em 0;
+            margin-bottom: 0.5em;
+            border-bottom: 2px solid #3498db;
+            font-size: 1.05em;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            width: 6em;
+            margin-right: 0.8em;
+            display: inline-flex;
+            white-space: nowrap;
+            color: #555;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .unit-input-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .unit-input-container div {
+            margin-left: 6px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .flexend-input-container {
+            margin-left: auto;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            padding: 0.5em 0.7em;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9em;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            width: 160px;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .title {
+            margin-bottom: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.3em;
+            padding: 1.2em;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+
+        .title span {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .content {
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th {
+            border-bottom: 2px solid #3498db;
+            padding: 1.2em 0.8em;
+            background: #f8f9fa;
+            position: sticky;
+            z-index: 1;
+            top: 0;
+            text-align: center;
+            color: #2c3e50;
+            font-weight: 700;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        td {
+            border-bottom: 1px solid #eee;
+            padding: 1em 0.8em;
+            text-align: center;
+            font-size: 0.95em;
+            transition: background-color 0.3s ease;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 小网样式 */
+        .small-grid {
+            background-color: #ffffff;
+            border-left: 2px solid transparent;
+        }
+
+        .small-grid:hover {
+            background-color: #f8f9fa;
+            border-left: 2px solid #3498db;
+        }
+
+        /* 中网样式 */
+        .middle-grid {
+            background-color: #3da4ab;
+            color: #ffffff;
+            font-weight: 600;
+            border-left: 2px solid transparent;
+        }
+
+        .middle-grid:hover {
+            background-color: #36959a;
+            border-left: 2px solid #2c3e50;
+        }
+
+        /* 大网样式 */
+        .big-grid {
+            background-color: #fe8a71;
+            color: #ffffff;
+            font-weight: 600;
+            border-left: 2px solid transparent;
+        }
+
+        .big-grid:hover {
+            background-color: #fd7a61;
+            border-left: 2px solid #2c3e50;
+        }
+
+        /* 表格行样式增强 */
+        tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.03);
+        }
+
+        tfoot {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+
+        tfoot td {
+            padding: 1.2em 1em;
+            text-align: center;
+            border-top: 2px solid #ddd;
+        }
+
+        .tip {
+            padding: 1.5em;
+            font-size: 14px;
+            color: #666;
+            background-color: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+
+        .tip p {
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .tip ol {
+            line-height: 26px;
+            list-style: none;
+        }
+
+        footer {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            background: #2c3e50;
+            color: #ffffff;
+            margin-top: 2em;
+        }
+
+        #fund-suggestions {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75em 1.5em;
+            background-color: #3498db;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 1em;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* 宽屏适配 */
+        @media (min-width: 1200px) {
+            .wrapper {
+                max-width: 100%;
+                padding: 1em 2em;
+            }
+
+            /* 宽屏表单布局优化 */
+            fieldset {
+                padding: 1em;
+            }
+
+            /* 多列布局 - 仅在宽屏上应用 */
+            form {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+                gap: 0.6em;
+            }
+
+            /* 表格优化 */
+            table {
+                font-size: 0.9em;
+            }
+
+            th,
+            td {
+                padding: 0.9em 0.6em;
+            }
+        }
+
+        /* 超大屏幕适配 */
+        @media (min-width: 1600px) {
+            .wrapper {
+                padding: 1em 4em;
+            }
+
+            form {
+                grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            }
+
+            table {
+                font-size: 0.95em;
+            }
+
+            th,
+            td {
+                padding: 1em 0.8em;
+            }
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .wrapper {
+                padding: 0.5em;
+            }
+
+            header h1 {
+                font-size: 2em;
+            }
+
+            .row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            label {
+                margin-bottom: 0.5em;
+            }
+
+            input[type="number"],
+            input[type="text"] {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+        <header>
+            <h1>
+                网格交易策略
+                <a href="https://github.com/chchmlml/c-quant-trading" title="查看源码">
+                    <img src="src/images/github.png" alt="GitHub">
+                </a>
+            </h1>
+        </header>
+        <main>
+            <form id="settings-form">
+                <fieldset>
+                    <legend>基本设置</legend>
+                    <div class="row">
+                        <label>基　　金</label>
+                        <div style="position: relative; width: 160px;">
+                            <input type="text" id="fund" placeholder="请输入基金代码、拼音或者简称">
+                            <div id="fund-suggestions"
+                                style="position: absolute; top: 100%; left: 0; width: 100%; border: 1px solid #ccc; background: white; z-index: 1000; display: none;">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="fund-name" style="display: none;">
+                        <div class="row">
+                            <label>基金名称</label>
+                            <input type="text" id="fund-name-input" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label>价　　格</label>
+                        <div class="unit-input-container">
+                            <input type="number" id="price" step="0.01" value="1.0">
+                            <div>元</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label>每份金额</label>
+                        <div class="unit-input-container">
+                            <input type="number" id="amount" step="100" value="10000">
+                            <div>元</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label>最大跌幅</label>
+                        <div class="unit-input-container">
+                            <input type="number" id="maxPercentOfDecline" step="1" value="60">
+                            <div>%</div>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>留利润</legend>
+                    <div class="row">
+                        <label>留存份数</label>
+                        <div class="unit-input-container">
+                            <input type="number" id="numberOfRetainedProfits" step="1" value="2">
+                            <div>份</div>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>逐格加码</legend>
+                    <div class="row">
+                        <label>加码幅度</label>
+                        <div class="unit-input-container">
+                            <input type="number" id="increasePercentPerGrid" step="1" value="5">
+                            <div>%</div>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>一网打尽</legend>
+                    <div class="row">
+                        <label>中　　网</label>
+                        <div class="flexend-input-container">
+                            <input type="checkbox" id="hasMiddleGrid" checked>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label>大　　网</label>
+                        <div class="flexend-input-container">
+                            <input type="checkbox" id="hasBigGrid" checked>
+                        </div>
+                    </div>
+                </fieldset>
+            </form>
+            <div class="container">
+                <div class="title">
+                    <span>操作示意表</span>
+                    <button id="export-csv" class="btn">导出CSV</button>
+                </div>
+                <div class="content">
+                    <table id="table-list">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>类型</th>
+                                <th>档位</th>
+                                <th>买入价格</th>
+                                <th>买入数量</th>
+                                <th>买入金额</th>
+                                <th>卖出价格</th>
+                                <th>卖出数量</th>
+                                <th>卖出金额</th>
+                                <th>盈利金额</th>
+                                <th>盈利比例</th>
+                                <th>
+                                    本期<br>
+                                    留存利润
+                                </th>
+                                <th>
+                                    本期<br>
+                                    留存数量
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                        </tbody>
+                        <tfoot id="table-footer">
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="tip">
+                    <p>说明：</p>
+                    <ol>
+                        <li>
+                            1. 场内基金必须按100份整数委托，因此买卖金额按实际委托份数进行修正。
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </main>
+    </div>
+    <footer>@copyright 2025</footer>
+    <script>
+        // 网格类型
+        const GearType = {
+            small: '小网',
+            middle: '中网',
+            big: '大网'
+        };
+
+        // 网格幅度
+        const GearPercent = {
+            small: 0.05,
+            middle: 0.15,
+            big: 0.3
+        };
+
+        // 数字精度处理
+        const toFixedString = (value, digits = 3) => {
+            return value.toFixed(digits);
+        };
+
+        const toFixedNumber = (value, digits = 3) => {
+            return parseFloat(toFixedString(value, digits));
+        };
+
+        // 数字精度问题
+        const divide = (v1, v2) => {
+            return parseFloat((v1 / v2).toPrecision(14));
+        };
+
+        const T_MIDDLE = divide(GearPercent.middle, GearPercent.small);
+        const T_BIG = divide(GearPercent.big, GearPercent.small);
+
+        // 创建网格
+        const createGrid = (options) => {
+            const {
+                numberOfRetainedProfits,
+                type,
+                gear,
+                price,
+                percent,
+                buyAmount: __buyAmount
+            } = options;
+            const buyPrice = gear * price;
+            // 买入必须按照100份整数
+            const buyCount = Math.floor(__buyAmount / buyPrice / 100) * 100;
+            const buyAmount = buyCount * buyPrice;
+            const sellPrice = (gear + percent) * price;
+            const currentAmount = buyCount * sellPrice;
+            const profits = currentAmount - buyAmount;
+            const returnRate = toFixedString((profits / buyAmount) * 100, 2) + '%';
+            let retainedProfits = profits * numberOfRetainedProfits;
+            // 卖出必须按照100份整数
+            const sellCount = Math.floor((currentAmount - retainedProfits) / sellPrice / 100) * 100;
+            const sellAmount = sellCount * sellPrice;
+            retainedProfits = currentAmount - sellAmount;
+            const retainedCount = retainedProfits / sellPrice;
+
+            return {
+                type,
+                gear,
+                buyAmount,
+                buyCount,
+                buyPrice,
+                sellPrice,
+                sellAmount,
+                sellCount,
+                profits,
+                returnRate,
+                retainedProfits,
+                retainedCount
+            };
+        };
+
+        // 生成网格数据
+        const generateGrids = () => {
+            // 获取设置
+            const price = parseFloat($('#price').val());
+            const amount = parseFloat($('#amount').val());
+            // 最大跌幅现在是整数百分比，转换为小数
+            const maxPercentOfDecline = parseFloat($('#maxPercentOfDecline').val()) / 100;
+            // 加码幅度现在是整数百分比，转换为小数
+            const increasePercentPerGrid = parseFloat($('#increasePercentPerGrid').val()) / 100;
+            const numberOfRetainedProfits = parseFloat($('#numberOfRetainedProfits').val());
+            const hasMiddleGrid = $('#hasMiddleGrid').is(':checked');
+            const hasBigGrid = $('#hasBigGrid').is(':checked');
+
+            const grids = [];
+
+            const maxGear = 1;
+            const minGear = (1 - maxPercentOfDecline) * maxGear;
+
+            let gear = maxGear;
+            let i = 0;
+            let j = 0;
+            let k = 0;
+
+            while (gear >= minGear) {
+                const buyAmount = toFixedNumber((increasePercentPerGrid * i + 1) * amount, 0);
+
+                grids.push(
+                    createGrid({
+                        type: GearType.small,
+                        buyAmount,
+                        gear,
+                        percent: GearPercent.small,
+                        numberOfRetainedProfits,
+                        price
+                    })
+                );
+
+                // 中网幅度15%
+                if (hasMiddleGrid && i && i % T_MIDDLE === 0) {
+                    j++;
+                    grids.push(
+                        createGrid({
+                            type: GearType.middle,
+                            buyAmount,
+                            gear: toFixedNumber(1 - j * GearPercent.middle),
+                            percent: GearPercent.middle,
+                            numberOfRetainedProfits,
+                            price
+                        })
+                    );
+                }
+
+                // 大网幅度30%
+                if (hasBigGrid && i && i % T_BIG === 0) {
+                    k++;
+                    grids.push(
+                        createGrid({
+                            type: GearType.big,
+                            buyAmount,
+                            gear: toFixedNumber(1 - k * GearPercent.big),
+                            percent: GearPercent.big,
+                            numberOfRetainedProfits,
+                            price
+                        })
+                    );
+                }
+
+                i++;
+                gear = toFixedNumber(1 - i * GearPercent.small);
+            }
+
+            return grids;
+        };
+
+        // 渲染网格表格
+        const renderGrids = () => {
+            const grids = generateGrids();
+            const tbody = $('#table-body');
+            const tfoot = $('#table-footer');
+            tbody.empty();
+            tfoot.empty();
+
+            // 计算总计
+            const total = grids.reduce(
+                (prev, grid) => {
+                    return {
+                        buyAmount: prev.buyAmount + grid.buyAmount,
+                        profits: prev.profits + grid.profits,
+                        retainedProfits: prev.retainedProfits + grid.retainedProfits
+                    };
+                },
+                { buyAmount: 0, profits: 0, retainedProfits: 0 }
+            );
+
+            const totalBuyAmount = total.buyAmount;
+            const totalProfits = total.profits + total.retainedProfits;
+
+            // 渲染表格内容
+            grids.forEach((grid, index) => {
+                const tr = $('<tr></tr>');
+                const className = grid.type === GearType.small ? 'small-grid' :
+                    grid.type === GearType.middle ? 'middle-grid' : 'big-grid';
+                tr.addClass(className);
+                tr.append(`<td>${index + 1}</td>`);
+                tr.append(`<td>${grid.type}</td>`);
+                tr.append(`<td>${toFixedString(grid.gear)}</td>`);
+                tr.append(`<td>${toFixedString(grid.buyPrice)}</td>`);
+                tr.append(`<td>${toFixedString(grid.buyCount, 0)}</td>`);
+                tr.append(`<td>${toFixedString(grid.buyAmount, 0)}</td>`);
+                tr.append(`<td>${toFixedString(grid.sellPrice)}</td>`);
+                tr.append(`<td>${toFixedString(grid.sellCount, 0)}</td>`);
+                tr.append(`<td>${toFixedString(grid.sellAmount, 0)}</td>`);
+                tr.append(`<td>${toFixedString(grid.profits, 0)}</td>`);
+                tr.append(`<td>${grid.returnRate}</td>`);
+                tr.append(`<td>${toFixedString(grid.retainedProfits, 0)}</td>`);
+                tr.append(`<td>${toFixedString(grid.retainedCount, 0)}</td>`);
+                tbody.append(tr);
+            });
+
+            // 渲染总计行
+            const totalTr = $('<tr></tr>');
+            totalTr.append('<td>总计</td>');
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            totalTr.append(`<td>${toFixedString(totalBuyAmount, 0)}</td>`);
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            totalTr.append(`<td>${toFixedString(totalProfits, 0)}</td>`);
+            totalTr.append(`<td>${toFixedString((totalProfits / totalBuyAmount) * 100, 2)}%</td>`);
+            totalTr.append('<td></td>');
+            totalTr.append('<td></td>');
+            tfoot.append(totalTr);
+        };
+
+        // 初始化页面
+        $(document).ready(() => {
+            // 初始渲染
+            renderGrids();
+
+            // 监听设置变化
+            $('#settings-form input').on('change input', () => {
+                renderGrids();
+            });
+
+            // 基金搜索功能
+            const suggestFunds = (key) => {
+                if (!key) {
+                    return Promise.resolve([]);
+                }
+                return new Promise((resolve, reject) => {
+                    $.ajax({
+                        url: `https://fundsuggest.eastmoney.com/FundSearch/api/FundSearchAPI.ashx?m=1&Key=${key}&_=${Date.now()}`,
+                        dataType: 'jsonp',
+                        jsonpCallback: `jQuery_${Date.now()}`,
+                        success: (json) => {
+                            const data = json.Datas || [];
+                            // 过滤ETF基金（CATEGORY === 700）
+                            resolve(data.filter((item) => item.CATEGORY === 700));
+                        },
+                        error: (error) => {
+                            console.error('[suggestFunds]', error);
+                            resolve([]);
+                        }
+                    });
+                });
+            };
+
+            // 渲染基金建议
+            const renderFundSuggestions = (funds) => {
+                const suggestionsContainer = $('#fund-suggestions');
+                suggestionsContainer.empty();
+
+                if (funds.length === 0) {
+                    suggestionsContainer.hide();
+                    return;
+                }
+
+                funds.forEach((fund) => {
+                    const div = $('<div></div>');
+                    div.text(`${fund.CODE} ${fund.NAME}`);
+                    div.css({
+                        padding: '0.5em',
+                        cursor: 'pointer',
+                        borderBottom: '1px solid #eee'
+                    });
+                    div.hover(
+                        () => div.css('backgroundColor', '#f0f0f0'),
+                        () => div.css('backgroundColor', 'white')
+                    );
+                    div.click(() => {
+                        // 选择基金
+                        $('#fund').val(fund.CODE);
+                        $('#fund-name').show();
+                        $('#fund-name-input').val(fund.NAME);
+
+                        // 更新价格
+                        if (fund.FundBaseInfo && fund.FundBaseInfo.DWJZ) {
+                            $('#price').val(fund.FundBaseInfo.DWJZ);
+                            renderGrids(); // 重新计算网格
+                        }
+
+                        // 隐藏建议
+                        suggestionsContainer.hide();
+                    });
+                    suggestionsContainer.append(div);
+                });
+
+                suggestionsContainer.show();
+            };
+
+            // 基金输入框事件
+            let suggestTimeout;
+            $('#fund').on('input', function () {
+                const key = $(this).val();
+
+                // 清除之前的定时器
+                clearTimeout(suggestTimeout);
+
+                if (!key) {
+                    $('#fund-suggestions').hide();
+                    $('#fund-name').hide();
+                    return;
+                }
+
+                // 延迟调用API，减少请求次数
+                suggestTimeout = setTimeout(() => {
+                    suggestFunds(key).then(renderFundSuggestions);
+                }, 300);
+            });
+
+            // 表格转CSV函数
+            const tableToCSV = () => {
+                const table = document.getElementById('table-list');
+                let csv = '';
+
+                // 获取表头
+                const headers = table.querySelectorAll('th');
+                const headerRow = Array.from(headers)
+                    .map(header => {
+                        // 移除HTML标签和换行符，保留纯文本
+                        const text = header.textContent || header.innerText;
+                        return `"${text.replace(/"/g, '""').replace(/\s+/g, ' ').trim()}"`;
+                    })
+                    .join(',');
+                csv += headerRow + '\n';
+
+                // 获取表格主体和页脚
+                const rows = table.querySelectorAll('tbody tr, tfoot tr');
+                rows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const rowData = Array.from(cells)
+                        .map(cell => {
+                            // 移除HTML标签，保留纯文本
+                            const text = cell.textContent || cell.innerText;
+                            return `"${text.replace(/"/g, '""').trim()}"`;
+                        })
+                        .join(',');
+                    csv += rowData + '\n';
+                });
+
+                return csv;
+            };
+
+            // CSV导出下载函数
+            const downloadCSV = () => {
+                const csv = tableToCSV();
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+
+                // 设置下载属性
+                link.setAttribute('href', url);
+                link.setAttribute('download', `网格交易策略_${new Date().toISOString().slice(0, 10)}.csv`);
+                link.style.visibility = 'hidden';
+
+                // 触发下载
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            // 导出按钮点击事件
+            $('#export-csv').click(downloadCSV);
+
+            // 点击页面其他地方隐藏建议
+            $(document).click((e) => {
+                if (!$(e.target).closest('#fund, #fund-suggestions').length) {
+                    $('#fund-suggestions').hide();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
